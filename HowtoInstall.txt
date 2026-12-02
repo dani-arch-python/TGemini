@@ -1,0 +1,29 @@
+=========================================
+   TGemini (v1.0 Alpha) - How to Install
+=========================================
+
+1. EXTRACT & MOVE TO A PERMANENT FOLDER
+   Unzip the archive and move the ".terminal_gemini" folder to your home
+   directory so the global command points to a permanent location:
+     mv .terminal_gemini ~/.terminal_gemini
+     cd ~/.terminal_gemini
+
+2. RUN THE INSTALLER (BASH & FISH SUPPORTED)
+Open a terminal inside the folder
+   Make the script executable and run it:
+     chmod +x install.sh
+     ./install.sh
+   This installs Ollama (if missing), creates the global "gemini" command
+   in ~/.local/bin/gemini, and configures shell hooks.
+
+3. DOWNLOAD THE DEFAULT LOCAL AI MODEL
+   Pull the qwen2.5:3b model for Ollama:
+     ollama pull qwen2.5:3b
+
+4. RELOAD YOUR SHELL (IF "gemini" IS NOT FOUND)
+- Bash users: run "source ~/.bashrc" or open a new terminal window.
+  - Fish users: open a new terminal window (or run "fish_add_path ~/.local/bin").
+
+5. LAUNCH TGEMINI
+   From any directory, type:
+     gemini

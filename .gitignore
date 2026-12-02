@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+*.db
+*.sqlite*
+prompt_history
+session_logs/
+*.log
+.owner*
