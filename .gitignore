@@ -6,3 +6,5 @@ prompt_history
 session_logs/
 *.log
 .owner*
+owner_key.txt
+owner.sha256

@@ -67,12 +67,12 @@ os.environ.setdefault("ESCDELAY", "25")  # snappy Esc key in menus
 APP_NAME = "TGemini"
 DISPLAY_NAME = "TGemini"
 SUBHEADING_NAME = "Terminal Gemini"
-APP_VERSION = "v1.0 Alpha"
+APP_VERSION = "v1.1 Beta"
 APP_CREATOR = "Daniel Altwal (Solo Project)"
 APP_CREATED_DATE = "November 29, 2026"
-APP_UPDATED_DATE = "No Updates yet"
-APP_RELEASE_STATUS = "First public alpha release (open source, on GitHub)"
-APP_REPO_URL = "https://github.com/YOUR-USERNAME/tgemini"  # TODO: put your real repository URL here
+APP_UPDATED_DATE = "December 27, 2026"
+APP_RELEASE_STATUS = "v1.1 Beta (open source, on GitHub)"
+APP_REPO_URL = "https://github.com/dani-arch-python/TGemini"
 APP_LICENSE = "MIT License"
 APP_DISCLAIMER = (
     "TGemini is an independent open-source project. It is not affiliated with, "
@@ -357,6 +357,9 @@ EN = {
     "set.style": "Answer style", "set.style.d": "Short and direct, balanced, or long and thorough answers.",
     "set.temperature": "Creativity", "set.temperature.d": "Lower is more precise, higher is more creative (0.0 to 1.0).",
     "set.num_ctx": "Memory window", "set.num_ctx.d": "How much of the conversation the model can see. Bigger uses more RAM.",
+    "set.top_p": "Word variety (top_p)", "set.top_p.d": "Controls how diverse word choices are (0.5 to 1.0).",
+    "set.history_limit": "Recent messages", "set.history_limit.d": "How many recent turns are sent to Ollama each message.",
+    "set.auto_compact": "Auto-compact DB", "set.auto_compact.d": "Optimize memory.db and trim old low-confidence facts on exit.",
     "set.keep_alive": "Keep model loaded", "set.keep_alive.d": "How long the model stays in RAM after your last message.",
     "set.web_search": "Web search", "set.web_search.d": "Automatic searches when needed, only with /search, or never.",
     "set.search_results": "Search results", "set.search_results.d": "How many web results are given to the model.",
@@ -556,7 +559,10 @@ SETTINGS_SPEC = {
     "animations": ("bool", True, None),
     "confirm_run": ("bool", True, None),
     "save_history": ("bool", True, None),
+    "auto_compact": ("bool", True, None),
     "model": ("text", "", None),
+    "top_p": ("number", 0.9, (0.5, 1.0, 0.05)),
+    "history_limit": ("choice", 12, [8, 12, 20, 32]),
 }
 _SETTINGS = {}
 
@@ -1541,6 +1547,18 @@ def _draw_segments(win, y, x0, inner, segs, center):
         x += dw(text)
 
 
+def _sync_curses_size(stdscr):
+    try:
+        sz = shutil.get_terminal_size()
+        cur_r, cur_c = stdscr.getmaxyx()
+        if (sz.lines, sz.columns) != (cur_r, cur_c) and sz.lines > 0 and sz.columns > 0:
+            curses.resizeterm(sz.lines, sz.columns)
+            stdscr.clear()
+    except (curses.error, OSError):
+        pass
+    return stdscr.getmaxyx()
+
+
 def _curses_menu(stdscr, cfg):
     try:
         curses.curs_set(0)
@@ -1563,7 +1581,7 @@ def _curses_menu(stdscr, cfg):
                 sel = _step(view, sel, 1)
         else:
             sel = 0
-        rows, cols = stdscr.getmaxyx()
+        rows, cols = _sync_curses_size(stdscr)
         stdscr.erase()
         if hazard_bg:
             _draw_hazard_background(stdscr, rows, cols)
@@ -1650,8 +1668,14 @@ def _curses_menu(stdscr, cfg):
             y += 1
         stdscr.refresh()
 
-        k = stdscr.get_wch()
+        try:
+            k = stdscr.get_wch()
+        except curses.error:
+            continue
         if k == curses.KEY_RESIZE:
+            if hasattr(curses, "update_lines_cols"):
+                curses.update_lines_cols()
+            stdscr.clear()
             continue
         is_ch = isinstance(k, str)
         if k == curses.KEY_UP or (is_ch and k == "k" and not cfg["searchable"]):
@@ -1753,7 +1777,7 @@ def _curses_input(stdscr, title, prompt, initial, secret=False, hazard_bg=False)
     buf, cur, off = list(initial), len(initial), 0
     while True:
         _setup_colors()
-        rows, cols = stdscr.getmaxyx()
+        rows, cols = _sync_curses_size(stdscr)
         stdscr.erase()
         if hazard_bg:
             _draw_hazard_background(stdscr, rows, cols)
@@ -1777,8 +1801,14 @@ def _curses_input(stdscr, title, prompt, initial, secret=False, hazard_bg=False)
         _safe_add(stdscr, y0 + 5, x0 + 2, clip(tr("hint.input"), inner), A("dim"))
         stdscr.move(y0 + 3, min(x0 + 4 + dw("".join(rendered[off:cur])), x0 + W - 3))
         stdscr.refresh()
-        k = stdscr.get_wch()
+        try:
+            k = stdscr.get_wch()
+        except curses.error:
+            continue
         if k == curses.KEY_RESIZE:
+            if hasattr(curses, "update_lines_cols"):
+                curses.update_lines_cols()
+            stdscr.clear()
             continue
         if k in ("\n", "\r", curses.KEY_ENTER):
             text = "".join(buf).strip()
@@ -1844,7 +1874,7 @@ def _curses_pager(stdscr, title, lines, hint, hazard_bg=False):
     top = 0
     while True:
         _setup_colors()
-        rows, cols = stdscr.getmaxyx()
+        rows, cols = _sync_curses_size(stdscr)
         stdscr.erase()
         if hazard_bg:
             _draw_hazard_background(stdscr, rows, cols)
@@ -1870,8 +1900,14 @@ def _curses_pager(stdscr, title, lines, hint, hazard_bg=False):
         _draw_segments(stdscr, y0 + H - 2, x0, inner, [(hint, "dim")], True)
         _safe_add(stdscr, y0 + H - 2, x0 + W - 3 - dw(pos), pos, A("dim"))
         stdscr.refresh()
-        k = stdscr.get_wch()
+        try:
+            k = stdscr.get_wch()
+        except curses.error:
+            continue
         if k == curses.KEY_RESIZE:
+            if hasattr(curses, "update_lines_cols"):
+                curses.update_lines_cols()
+            stdscr.clear()
             continue
         if k == curses.KEY_UP or k == "k":
             top -= 1
@@ -2176,7 +2212,7 @@ def ask_ollama_stream(model_name, messages):
     """Streams a reply. Returns (text, stats, error). Ctrl+N stops generation."""
     payload = json.dumps({
         "model": model_name, "messages": messages, "stream": True, "keep_alive": get_setting("keep_alive"),
-        "options": {"temperature": get_setting("temperature"), "top_p": 0.9, "num_ctx": get_setting("num_ctx")},
+        "options": {"temperature": get_setting("temperature"), "top_p": get_setting("top_p"), "num_ctx": get_setting("num_ctx")},
     }).encode("utf-8")
     q = queue.Queue()
     stop = threading.Event()
@@ -2344,9 +2380,25 @@ def kill_other_gemini_processes():
         pass
 
 
+def compact_memories():
+    """Prunes stale single-hit notes beyond 120 entries and runs VACUUM on memory.db."""
+    if not os.path.exists(DB_FILE):
+        return
+    with contextlib.suppress(sqlite3.Error):
+        _db("""DELETE FROM memories WHERE id NOT IN (
+                   SELECT id FROM memories
+                   WHERE category IN ('profile', 'language')
+                   UNION
+                   SELECT id FROM memories ORDER BY confidence DESC, id DESC LIMIT 120
+               )""")
+        _db("VACUUM")
+
+
 def free_all_tgemini_ram(kill_runners=False):
     unload_loaded_ollama_models(kill_runners=kill_runners)
     kill_other_gemini_processes()
+    if get_setting("auto_compact"):
+        compact_memories()
     trim_python_heap_ram()
 
 
@@ -2697,11 +2749,11 @@ def owner_panel_screen():
 
 GROUPS = [
     ("group.general", [("language", "action"), ("name", "action"), ("model", "action"), ("theme", "setting")]),
-    ("group.chat", [("style", "setting"), ("temperature", "setting"), ("num_ctx", "setting"),
+    ("group.chat", [("style", "setting"), ("temperature", "setting"), ("top_p", "setting"), ("num_ctx", "setting"), ("history_limit", "setting"),
                     ("keep_alive", "setting"), ("web_search", "setting"), ("search_results", "setting"),
                     ("learn", "setting")]),
     ("group.interface", [("math", "setting"), ("markdown", "setting"), ("status_line", "setting"), ("animations", "setting")]),
-    ("group.privacy", [("confirm_run", "setting"), ("save_history", "setting"), ("owner", "action"),
+    ("group.privacy", [("confirm_run", "setting"), ("save_history", "setting"), ("auto_compact", "setting"), ("owner", "action"),
                        ("clearmem", "action")]),
 ]
 
@@ -3052,7 +3104,7 @@ def respond(chat, prompt, explain=False, search_query=""):
     persist_message(chat, user_msg)
 
     budget = int(get_setting("num_ctx") * 3.2) - len(system_text)
-    history = [{"role": m["role"], "content": redact_owner_key(m["content"])} for m in chat["messages"][-12:]]
+    history = [{"role": m["role"], "content": redact_owner_key(m["content"])} for m in chat["messages"][-int(get_setting("history_limit")):]]
     api.extend(trim_messages(history, max(budget, 800)))
 
     reply, stats, err = ask_ollama_stream(STATE.model, api)
