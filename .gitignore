@@ -8,3 +8,4 @@ session_logs/
 .owner*
 owner_key.txt
 owner.sha256
+*.bak
