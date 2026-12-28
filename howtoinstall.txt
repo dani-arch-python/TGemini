@@ -1,0 +1,26 @@
+TGemini v1.1.1-beta — Installation Guide
+Last Updated: December 28, 2026
+
+1. Quick Install (Recommended)
+cd ~/tgemini-release
+chmod +x install.sh
+bash ./install.sh
+
+2. Manual Install (Fallback)
+mkdir -p ~/.terminal_gemini ~/.local/bin
+cp -f ~/tgemini-release/app.py ~/.terminal_gemini/app.py
+python3 -m py_compile ~/.terminal_gemini/app.py
+printf '#!/usr/bin/env bash
+exec python3 "%s/.terminal_gemini/app.py" "$@"
+' "$HOME" > ~/.local/bin/gemini
+chmod +x ~/.local/bin/gemini
+
+3. Ollama Setup & Warm-Up
+ollama serve
+ollama pull qwen2.5:3b
+ollama run qwen2.5:3b --keepalive 30m "ping"
+
+4. Verify
+which gemini
+grep -nE "APP_VERSION|APP_UPDATED_DATE" ~/.terminal_gemini/app.py
+gemini

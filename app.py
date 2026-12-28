@@ -67,10 +67,10 @@ os.environ.setdefault("ESCDELAY", "25")  # snappy Esc key in menus
 APP_NAME = "TGemini"
 DISPLAY_NAME = "TGemini"
 SUBHEADING_NAME = "Terminal Gemini"
-APP_VERSION = "v1.1 Beta"
+APP_VERSION = "v1.1.1-beta"
 APP_CREATOR = "Daniel Altwal (Solo Project)"
 APP_CREATED_DATE = "November 29, 2026"
-APP_UPDATED_DATE = "December 27, 2026"
+APP_UPDATED_DATE = "December 28, 2026"
 APP_RELEASE_STATUS = "v1.1 Beta (open source, on GitHub)"
 APP_REPO_URL = "https://github.com/dani-arch-python/TGemini"
 APP_LICENSE = "MIT License"
@@ -2209,6 +2209,11 @@ def trim_messages(messages, budget_chars):
 
 
 def ask_ollama_stream(model_name, messages):
+    if messages:
+        _tg_last = messages[-1].get("content", "") if isinstance(messages[-1], dict) else str(messages[-1])
+        _tg_fast = tg_fast_reply(_tg_last, messages[:-1])
+        if _tg_fast is not None:
+            return _tg_fast, {"eval_count": 0, "eval_duration": 1}, None
     """Streams a reply. Returns (text, stats, error). Ctrl+N stops generation."""
     payload = json.dumps({
         "model": model_name, "messages": messages, "stream": True, "keep_alive": get_setting("keep_alive"),
@@ -3343,3 +3348,61 @@ def main(argv=None):
 
 if __name__ == "__main__":
     sys.exit(main())
+
+# === TGEMINI_SMART_BRAIN_V1_1_1 ===
+import ast as _ast
+import operator as _op
+import re as _re
+
+_TG_OPS = {
+    _ast.Add: _op.add, _ast.Sub: _op.sub, _ast.Mult: _op.mul,
+    _ast.Div: _op.truediv, _ast.FloorDiv: _op.floordiv, _ast.Mod: _op.mod,
+    _ast.Pow: _op.pow, _ast.USub: _op.neg, _ast.UAdd: _op.pos,
+}
+
+def _tg_eval(node):
+    if isinstance(node, _ast.Constant) and isinstance(node.value, (int, float)) and not isinstance(node.value, bool):
+        return node.value
+    if isinstance(node, _ast.BinOp) and type(node.op) in _TG_OPS:
+        l, r = _tg_eval(node.left), _tg_eval(node.right)
+        if isinstance(node.op, (_ast.Div, _ast.FloorDiv, _ast.Mod)) and r == 0:
+            raise ZeroDivisionError("div zero")
+        if isinstance(node.op, _ast.Pow) and abs(r) > 1000:
+            raise ValueError("pow too large")
+        return _TG_OPS[type(node.op)](l, r)
+    if isinstance(node, _ast.UnaryOp) and type(node.op) in _TG_OPS:
+        return _TG_OPS[type(node.op)](_tg_eval(node.operand))
+    raise ValueError("bad node")
+
+def tg_exact_math(prompt: str):
+    s = _re.sub(r"^(?:hi[,!]?\s*)?(?:what(?:\x27s| is| about)?\s+)", "", (prompt or "").lower().strip())
+    s = s.replace("×", "*").replace("÷", "/").replace("^", "**")
+    s = _re.sub(r"(?<![a-z0-9_])x(?![a-z0-9_])", "*", s)
+    s = _re.sub(r"(\d)\s*\(", r"\1*(", s)
+    s = _re.sub(r"\)\s*(\d)", r")*\1", s)
+    if not _re.fullmatch(r"[0-9+\-*/().\s]+", s) or not _re.search(r"\d.*[+\-*/].*\d", s):
+        return None
+    try:
+        v = _tg_eval(_ast.parse(s, mode="eval").body)
+    except Exception:
+        return None
+    if isinstance(v, float):
+        return str(int(v)) if v.is_integer() else f"{v:.6f}".rstrip("0").rstrip(".")
+    return str(v)
+
+def tg_wants_concise(prompt: str) -> bool:
+    p = _re.sub(r"[^a-z0-9]+", " ", (prompt or "").lower()).strip()
+    return any(k in p for k in ("just tell", "tellm e", "tldr", "tl dr", "short answer", "no fluff", "only the answer", "exact answer", "just the answer"))
+
+def tg_fast_reply(prompt: str, history=None):
+    ans = tg_exact_math(prompt)
+    if ans is None and history:
+        for item in reversed(history[-4:]):
+            txt = item.get("content", "") if isinstance(item, dict) else str(item)
+            ans = tg_exact_math(txt)
+            if ans is not None:
+                break
+    if ans is not None and (tg_wants_concise(prompt) or _re.search(r"\d.*[×x*/+-].*\d", (prompt or "").lower())):
+        return ans
+    return None
+# === END TGEMINI_SMART_BRAIN_V1_1_1 ===

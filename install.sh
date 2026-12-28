@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+<<<<<<< HEAD
 VERSION="v1.1.0-beta"
 REPO_URL="https://github.com/dani-arch-python/TGemini"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -90,3 +91,35 @@ echo ""
 echo "TGemini ${VERSION} installation complete!"
 echo "Launch with: gemini"
 echo "Help/Issues: ${REPO_URL}/issues"
+=======
+VERSION="v1.1.1-beta"
+UPDATED="December 28, 2026"
+SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+APP_DIR="$HOME/.terminal_gemini"
+BIN_PATH="$HOME/.local/bin/gemini"
+
+echo "Installing TGemini $VERSION ($UPDATED)..."
+
+if [[ ! -f "$SRC_DIR/app.py" ]]; then
+  echo "Error: app.py not found in $SRC_DIR" >&2
+  exit 1
+fi
+
+python3 -m py_compile "$SRC_DIR/app.py"
+
+mkdir -p "$APP_DIR" "$HOME/.local/bin"
+cp -f "$SRC_DIR/app.py" "$APP_DIR/app.py"
+python3 -m py_compile "$APP_DIR/app.py"
+
+cat <<'EOF' > "$BIN_PATH"
+#!/usr/bin/env bash
+exec python3 "$HOME/.terminal_gemini/app.py" "$@"
+EOF
+chmod +x "$BIN_PATH"
+
+echo "Installed to $APP_DIR/app.py"
+echo "Launcher ready at $BIN_PATH"
+if [[ ":$PATH:" != *":$HOME/.local/bin:"* ]]; then
+echo "Note: add $HOME/.local/bin to your PATH if gemini is not found."
+fi
+>>>>>>> 4d16326 (release: v1.1.1-beta (December 28, 2026))

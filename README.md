@@ -2,6 +2,7 @@
 
 A private, open-source AI assistant for your Linux terminal — powered by local [Ollama](https://ollama.com) models with zero third-party Python dependencies.
 
+<<<<<<< HEAD
 - **Version:** `v1.1.0-beta`
 - **Repository:** https://github.com/dani-arch-python/TGemini
 - **Issues & Feature Requests:** https://github.com/dani-arch-python/TGemini/issues
@@ -59,3 +60,8 @@ git clone [https://github.com/dani-arch-python/TGemini.git](https://github.com/d
 cd ~/tgemini-release
 chmod +x install.sh
 ./install.sh
+=======
+- Version: v1.1.1-beta
+- Repo: https://github.com/dani-arch-python/TGemini
+- 3ecurity: owner_key.txt and owner.sha256 are ignored from Git.
+>>>>>>> 4d16326 (release: v1.1.1-beta (December 28, 2026))
