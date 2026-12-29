@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-VERSION="v1.1.1-beta"
-UPDATED="December 28, 2026"
+VERSION="v1.1.2-beta"
+UPDATED="December 29, 2026"
 REPO_URL="https://github.com/dani-arch-python/TGemini"
 SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 APP_DIR="$HOME/.terminal_gemini"

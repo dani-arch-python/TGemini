@@ -67,10 +67,10 @@ os.environ.setdefault("ESCDELAY", "25")  # snappy Esc key in menus
 APP_NAME = "TGemini"
 DISPLAY_NAME = "TGemini"
 SUBHEADING_NAME = "Terminal Gemini"
-APP_VERSION = "v1.1.1-beta"
+APP_VERSION = "v1.1.2-beta"
 APP_CREATOR = "Daniel Altwal (Solo Project)"
 APP_CREATED_DATE = "November 29, 2026"
-APP_UPDATED_DATE = "December 28, 2026"
+APP_UPDATED_DATE = "December 29, 2026"
 APP_RELEASE_STATUS = "v1.1 Beta (open source, on GitHub)"
 APP_REPO_URL = "https://github.com/dani-arch-python/TGemini"
 APP_LICENSE = "MIT License"
@@ -2211,7 +2211,7 @@ def trim_messages(messages, budget_chars):
 def ask_ollama_stream(model_name, messages):
     if messages:
         _tg_last = messages[-1].get("content", "") if isinstance(messages[-1], dict) else str(messages[-1])
-        _tg_fast = tg_fast_reply(_tg_last, messages[:-1])
+        _tg_fast = tg_fast_reply(_tg_last, messages[:-1]) if "tg_fast_reply" in globals() else None
         if _tg_fast is not None:
             return _tg_fast, {"eval_count": 0, "eval_duration": 1}, None
     """Streams a reply. Returns (text, stats, error). Ctrl+N stops generation."""

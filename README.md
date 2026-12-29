@@ -3,7 +3,7 @@
 A private, open-source AI assistant for your Linux terminal — powered by local [Ollama](https://ollama.com) models with zero third-party Python dependencies.
 
 <<<<<<< HEAD
-- **Version:** `v1.1.0-beta`
+- **Version:** `v1.1.2-beta`
 - **Repository:** https://github.com/dani-arch-python/TGemini
 - **Issues & Feature Requests:** https://github.com/dani-arch-python/TGemini/issues
 - **License:** MIT License © Daniel Altwal
@@ -12,7 +12,7 @@ A private, open-source AI assistant for your Linux terminal — powered by local
 
 ---
 
-## What's New in `v1.1.0-beta`
+## What's New in `v1.1.2-beta`
 
 - **Dynamic TUI resize & fullscreen fixes:** Added `_sync_curses_size()` using live terminal dimensions and `curses.resizeterm()` so menus stay centered and stop falling back to plain text when resizing.
 - **Smarter memory & DB cleanup:** Added `compact_memories()` to prune stale low-confidence entries and run `VACUUM` on `memory.db` on exit.
@@ -61,7 +61,7 @@ cd ~/tgemini-release
 chmod +x install.sh
 ./install.sh
 =======
-- Version: v1.1.1-beta
+- Version: v1.1.2-beta
 - Repo: https://github.com/dani-arch-python/TGemini
 - 3ecurity: owner_key.txt and owner.sha256 are ignored from Git.
->>>>>>> 4d16326 (release: v1.1.1-beta (December 28, 2026))
+>>>>>>> 4d16326 (release: v1.1.2-beta (December 29, 2026))

@@ -1,4 +1,4 @@
-TGemini (Terminal Gemini) — v1.1.1-beta
+TGemini (Terminal Gemini) — v1.1.2-beta
 =======================================
 
 A private, open-source AI assistant for your Linux terminal.
@@ -11,7 +11,7 @@ License           : MIT License (c) Daniel Altwal
 TGemini is an independent open-source project. It is not affiliated with,
 endorsed by, or sponsored by Google. "Gemini" is a trademark of Google LLC.
 
-1. What's New in v1.1.1-beta
+1. What's New in v1.1.2-beta
 ----------------------------
 - Dynamic TUI resize & fullscreen fixes (`_sync_curses_size` using live terminal
 dimensions and `curses.resizeterm()` so menus stay centered and stop falling
@@ -146,7 +146,7 @@ https://github.com/dani-arch-python/TGemini/releases
 - Ollama unreachable: run `sudo systemctl enable --now ollama` (or `ollama serve`).
 - `gemini` not found in Fish: run `fish_add_path ~/.local/bin`.
 - Menu looks clipped or plain text: enlarge your terminal above 40x12 and make
-sure you are on v1.1.1-beta or newer.
+sure you are on v1.1.2-beta or newer.
 - High RAM usage: run `/kill` to unload Ollama models immediately, or lower
 `Memory window (num_ctx)` in `/settings`.
 - Reset everything cleanly: `python3 app.py --reset`.
@@ -160,7 +160,7 @@ sure you are on v1.1.1-beta or newer.
 
 12. Changelog
 -------------
-v1.1.1-beta (December 28, 2026)
+v1.1.2-beta (December 29, 2026)
 - Fixed curses TUI resizing and centering issues (`_sync_curses_size`).
 - Added `compact_memories()` with SQLite `VACUUM` for smarter cleanup.
 - Added `top_p`, `history_limit`, and `auto_compact` settings.
